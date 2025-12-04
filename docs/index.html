@@ -1,0 +1,163 @@
+<!doctype  html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>เกมกาชาแมว — แป๊ปพี่ Studio</title>
+<style>
+  body{font-family: "Segoe UI",Roboto, "Noto Sans Thai", sans-serif; background: linear-gradient(180deg,#fffaf0,#fff); color:#222; margin:0; padding:20px; display:flex; align-items:center; justify-content:center; min-height:100vh;}
+  .card{width:100%; max-width:720px; background:#fff; border-radius:12px; box-shadow:0 8px 30px rgba(0,0,0,0.08); padding:20px;}
+  h1{margin:0 0 8px;font-size:22px;}
+  p.lead{margin:0 0 16px;color:#666;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  button{flex:1; min-width:140px; padding:12px;border-radius:10px;border:0;background:#ffd54d;font-weight:600;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,0.06);}
+  button.alt{background:#90caf9;}
+  .result{margin-top:16px;padding:16px;border-radius:10px;background:linear-gradient(180deg,#fff,#f7f7f9);min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;}
+  .cat-img{font-size:64px;margin-bottom:8px;}
+  .small{font-size:13px;color:#555;margin-top:8px;}
+  .footer{margin-top:14px;color:#777;font-size:13px;text-align:center;}
+  .controls{display:flex;gap:8px;margin-top:8px;}
+  .btn-reset{background:#ef9a9a;}
+  .hide{display:none;}
+  a.link{color:#1976d2;text-decoration:none;font-weight:600;}
+  @media(max-width:420px){button{flex:1 1 100%;} .cat-img{font-size:48px;} h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="card" role="application" aria-labelledby="title">
+  <h1 id="title">เกมกาชาแมว — แป๊ปพี่ Studio</h1>
+  <p class="lead">เล่นครั้งเดียวจบ — กดเปิดกาชา หรือเลือกกิจกรรมหนึ่งครั้ง แล้วดูว่าสแมวจะเป็นยังไง</p>
+  <div class="row">
+    <button id="gachaBtn">🎰 เปิดกาชาแมว 1 ครั้ง</button>
+    <button id="chooseBtn" class="alt">🐾 เลือกกิจกรรม (หนึ่งครั้ง)</button>
+    <button id="resetBtn" class="btn-reset hide">🔄 เล่นอีกครั้ง</button>
+  </div>
+
+  <div id="result" class="result" aria-live="polite">
+    <div>
+      <div class="cat-img" id="catEmoji">😺</div>
+      <div id="desc">กดปุ่มข้างบนเพื่อเริ่ม — แค่แป๊บเดียวก็รู้ผล</div>
+      <div class="small">ออกแบบโดย แป๊ปพี่ Studio — เกมสั้นแบบเล่นครั้งเดียวจบ</div>
+    </div>
+  </div>
+
+  <div id="choosePanel" class="hide">
+    <p class="small">เลือกกิจกรรมเดียว แล้วดูผลลัพธ์แบบสั้น ๆ</p>
+    <div class="row">
+      <button data-act="feed">🍱 ให้อาหาร</button>
+      <button data-act="play" class="alt">🧶 เล่นกับลูกบอล</button>
+      <button data-act="groom">🛁 ทำความสะอาด</button>
+      <button data-act="nap">💤 ให้หลับ</button>
+    </div>
+  </div>
+
+  
+<script>
+(() => {
+  const gachaBtn = document.getElementById('gachaBtn');
+  const chooseBtn = document.getElementById('chooseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const result = document.getElementById('result');
+  const desc = document.getElementById('desc');
+  const catEmoji = document.getElementById('catEmoji');
+  const choosePanel = document.getElementById('choosePanel');
+
+  const cats = [
+    {rarity:'SSR', name:'บิ๊กบอสแมว', emoji:'🐯', text:'แมวระดับบอสสุดเท่ นอนสง่า รับคำสั่งช้าๆ แต่ถ้าชอบจะมอบความจงรัก!'},
+    {rarity:'SR', name:'แมวขี้อ้อน', emoji:'😽', text:'ชอบมานั่งตัก ชวนหัวใจละลาย ถ้าลูบถูกจุดจะส่งเสียงพิเศษ'},
+    {rarity:'R', name:'แมวง่วง', emoji:'😴', text:'นอนทั้งวัน พยายามปลุกแล้วแพ้ทุกที แต่มันน่ารักมาก'},
+    {rarity:'N', name:'แมวธรรมดา', emoji:'🐱', text:'ธรรมดาแต่ใช้งานได้ดี ไม่บ้างาน แค่อยู่นี่ก็พอใจ' },
+    {rarity:'G', name:'แมวซน', emoji:'😼', text:'ชอบวิ่งปีนของ แก้วน้ำของคุณไม่ปลอดภัยระวังไว้'}
+  ];
+
+  function weightedGacha() {
+    // weights: SSR rare, SR less rare, R common, N very common, G uncommon
+    const pool = [];
+    for (let i=0;i<5;i++){
+      const c = cats[i];
+      let w = 1;
+      if (c.rarity === 'SSR') w = 2;
+      if (c.rarity === 'SR') w = 4;
+      if (c.rarity === 'R') w = 10;
+      if (c.rarity === 'N') w = 18;
+      if (c.rarity === 'G') w = 6;
+      for (let j=0;j<w;j++) pool.push(c);
+    }
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  function showResult(cat, extraTitle) {
+    catEmoji.textContent = cat.emoji;
+    desc.innerHTML = '<strong>' + (extraTitle ? extraTitle + ' — ' : '') + cat.name + '</strong><br>' + cat.text + '<div class="small" style="margin-top:8px">ความหายาก: ' + cat.rarity + '</div>';
+    result.scrollIntoView({behavior:'smooth'});
+    resetBtn.classList.remove('hide');
+    gachaBtn.disabled = true;
+    chooseBtn.disabled = true;
+  }
+
+  gachaBtn.addEventListener('click', () => {
+    const picked = weightedGacha();
+    // small dramatic animation sequence
+    desc.textContent = 'เปิดกาชา... รอแป๊ปนะ...';
+    catEmoji.textContent = '🎰';
+    gachaBtn.disabled = true;
+    chooseBtn.disabled = true;
+    setTimeout(() => showResult(picked, 'ผลกาชา'), 900 + Math.random()*700);
+  });
+
+  chooseBtn.addEventListener('click', () => {
+    choosePanel.classList.toggle('hide');
+  });
+
+  choosePanel.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const act = btn.getAttribute('data-act');
+    let outcome;
+    if (act === 'feed') {
+      const arr = [
+        {emoji:'😺', name:'อิ่มจัง', text:'แมวกินหมดจานแล้วส่งเสียงพอใจ'},
+        {emoji:'😾', name:'เลือกกิน', text:'มันคัดของ แอบเมินอาหารแปลกๆ'},
+        {emoji:'🤤', name:'กินเก่ง', text:'กลืนหมดจาน เขามาอ้อนคุณทันที'}
+      ];
+      outcome = arr[Math.floor(Math.random()*arr.length)];
+      showResult({emoji:outcome.emoji, name:outcome.name, rarity:'กิจกรรม', text:outcome.text}, 'ผลกิจกรรม');
+    } else if (act === 'play') {
+      const arr = [
+        {emoji:'😻', name:'เล่นจิกใจ', text:'มันเล่นกับของเล่นอย่างตั้งใจ แล้วก็ทิ้งคุณไปนอน'},
+        {emoji:'😼', name:'เล่นซน', text:'ฉวยโอกาสกระโดดแย่งของเล่น'},
+        {emoji:'😸', name:'สนุกชิบ', text:'ซัดกันแบบเต็มที่ ทำคุณหัวเราะ'}
+      ];
+      outcome = arr[Math.floor(Math.random()*arr.length)];
+      showResult({emoji:outcome.emoji, name:outcome.name, rarity:'กิจกรรม', text:outcome.text}, 'ผลกิจกรรม');
+    } else if (act === 'groom') {
+      const arr = [
+        {emoji:'😽', name:'สะอาดสลวย', text:'ขนนุ่มลื่น สวยมาก'},
+        {emoji:'😾', name:'ไม่ชอบน้ำ', text:'วิ่งหนีแล้วเล่นซ่อน'},
+        {emoji:'😼', name:'ชอบจัง', text:'แอบชอบความสะอาด มานอนตักคุณ'}
+      ];
+      outcome = arr[Math.floor(Math.random()*arr.length)];
+      showResult({emoji:outcome.emoji, name:outcome.name, rarity:'กิจกรรม', text:outcome.text}, 'ผลกิจกรรม');
+    } else if (act === 'nap') {
+      const arr = [
+        {emoji:'😴', name:'หลับสบาย', text:'นอนตะแคงราวกับเจ้าป่า'},
+        {emoji:'😪', name:'กรนเบา', text:'นอนกรนเสียงเบา น่ารักโคตร'},
+        {emoji:'😺', name:'ฝันหวาน', text:'กำลังฝันว่ากินปลาทูน่า'}
+      ];
+      outcome = arr[Math.floor(Math.random()*arr.length)];
+      showResult({emoji:outcome.emoji, name:outcome.name, rarity:'กิจกรรม', text:outcome.text}, 'ผลกิจกรรม');
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    catEmoji.textContent = '😺';
+    desc.textContent = 'กดปุ่มข้างบนเพื่อเริ่ม — แค่แป๊บเดียวก็รู้ผล';
+    resetBtn.classList.add('hide');
+    gachaBtn.disabled = false;
+    chooseBtn.disabled = false;
+  });
+
+})();
+</script>
+</body>
+  </html>
